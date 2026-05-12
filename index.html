@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L2 Veterinários — Dashboard Financeiro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f3ef;
+  --surface: #ffffff;
+  --surface2: #f0efe9;
+  --border: rgba(0,0,0,0.08);
+  --border-strong: rgba(0,0,0,0.14);
+  --text: #1a1a18;
+  --text-muted: #6b6b65;
+  --text-faint: #9e9e96;
+  --blue: #1a56a0;
+  --blue-light: #dbeafe;
+  --blue-mid: #3b82f6;
+  --green: #2d6a1f;
+  --green-light: #dcfce7;
+  --green-mid: #16a34a;
+  --amber: #7c4f0c;
+  --amber-light: #fef3c7;
+  --red: #991b1b;
+  --red-light: #fee2e2;
+  --accent: #1a56a0;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── Header ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-mark {
+  width: 32px; height: 32px;
+  background: var(--text);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: var(--bg);
+  letter-spacing: -0.5px;
+}
+.logo-text { font-size: 14px; font-weight: 500; color: var(--text); }
+.logo-sub { font-size: 11px; color: var(--text-muted); }
+.header-date { font-size: 12px; color: var(--text-muted); font-family: 'DM Mono', monospace; }
+
+/* ── Layout ── */
+main { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+
+/* ── Metric cards ── */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  position: relative;
+  overflow: hidden;
+}
+.metric-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.metric-card.blue::before { background: var(--blue-mid); }
+.metric-card.green::before { background: var(--green-mid); }
+.metric-card.amber::before { background: #f59e0b; }
+.metric-card.neutral::before { background: #6b7280; }
+.metric-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); margin-bottom: 8px; }
+.metric-value { font-size: 24px; font-weight: 600; color: var(--text); line-height: 1.1; }
+.metric-value.blue { color: var(--blue); }
+.metric-value.green { color: var(--green-mid); }
+.metric-sub { font-size: 11px; color: var(--text-faint); margin-top: 4px; font-family: 'DM Mono', monospace; }
+
+/* ── Section ── */
+.section-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: .07em; color: var(--text-muted);
+  margin-bottom: 1rem;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+}
+
+/* ── Tabs ── */
+.tab-bar { display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap; }
+.tab {
+  padding: 5px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-muted);
+  transition: all .15s;
+  font-family: 'DM Sans', sans-serif;
+}
+.tab:hover { background: var(--surface2); color: var(--text); }
+.tab.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+/* ── Search ── */
+.search-wrap { position: relative; margin-bottom: 1rem; }
+.search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-faint); }
+.search {
+  width: 100%; padding: 8px 12px 8px 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s, background .15s;
+}
+.search:focus { border-color: var(--blue-mid); background: var(--surface); }
+
+/* ── Table ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  text-align: left; padding: 8px 12px;
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+thead th.num { text-align: right; }
+tbody tr { transition: background .1s; }
+tbody tr:hover td { background: var(--surface2); }
+tbody td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  vertical-align: middle;
+}
+.num { text-align: right; font-family: 'DM Mono', monospace; font-size: 12px; }
+.cod { color: var(--text-faint); font-family: 'DM Mono', monospace; font-size: 11px; }
+.name { font-weight: 400; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+
+/* ── Badge ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 12px;
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.badge-both { background: var(--blue-light); color: var(--blue); }
+.badge-ap { background: var(--amber-light); color: var(--amber); }
+.badge-est { background: var(--green-light); color: var(--green); }
+
+/* ── Stat pill ── */
+.pill { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.pill-item {
+  flex: 1; min-width: 120px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: .75rem 1rem;
+  text-align: center;
+}
+.pill-n { font-size: 20px; font-weight: 600; }
+.pill-l { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── Bar mini ── */
+.bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bar-label { font-size: 11px; color: var(--text-muted); width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+.bar-val { font-size: 11px; font-family: 'DM Mono', monospace; color: var(--text-muted); width: 80px; text-align: right; flex-shrink: 0; }
+
+/* ── Legend ── */
+.legend { display: flex; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .metrics { grid-template-columns: 1fr; }
+  main { padding: 1rem; }
+  header { padding: 0 1rem; }
+}
+
+/* ── No results ── */
+.empty { text-align: center; padding: 2rem; color: var(--text-faint); font-size: 13px; }
+
+/* ── Animations ── */
+.card, .metric-card { animation: fadeUp .3s ease both; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+.metric-card:nth-child(1) { animation-delay: .05s; }
+.metric-card:nth-child(2) { animation-delay: .10s; }
+.metric-card:nth-child(3) { animation-delay: .15s; }
+.metric-card:nth-child(4) { animation-delay: .20s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">L2</div>
+    <div>
+      <div class="logo-text">L2 Comércio e Serviços Veterinários</div>
+      <div class="logo-sub">CNPJ 29.234.302/0001-06 — Dashboard Financeiro</div>
+    </div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<main>
+
+  <!-- Metric cards -->
+  <div class="metrics">
+    <div class="metric-card blue">
+      <div class="metric-label">Contas a pagar</div>
+      <div class="metric-value blue" id="m-ap">—</div>
+      <div class="metric-sub" id="m-ap-sub">— fornecedores</div>
+    </div>
+    <div class="metric-card green">
+      <div class="metric-label">Estoque total</div>
+      <div class="metric-value green" id="m-est">—</div>
+      <div class="metric-sub" id="m-est-sub">— fornecedores</div>
+    </div>
+    <div class="metric-card amber">
+      <div class="metric-label">Diferença Est − Pagar</div>
+      <div class="metric-value" id="m-diff">—</div>
+      <div class="metric-sub" id="m-diff-sub">—</div>
+    </div>
+    <div class="metric-card neutral">
+      <div class="metric-label">Fornecedores</div>
+      <div class="metric-value" id="m-total">—</div>
+      <div class="metric-sub" id="m-both-sub">— presentes em ambos</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid-3" style="margin-bottom:1rem">
+    <!-- Bar chart -->
+    <div class="card">
+      <div class="section-title">Top fornecedores — C. a pagar vs estoque</div>
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>C. a pagar</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>Estoque</span>
+      </div>
+      <div style="position:relative;width:100%;height:320px">
+        <canvas id="barChart" role="img" aria-label="Comparativo dos principais fornecedores"></canvas>
+      </div>
+    </div>
+    <!-- Donut -->
+    <div class="card">
+      <div class="section-title">Distribuição C. a pagar</div>
+      <div style="position:relative;width:100%;height:200px">
+        <canvas id="donutAP" role="img" aria-label="Distribuição de contas a pagar"></canvas>
+      </div>
+      <div style="margin-top:1rem">
+        <div class="section-title" style="margin-bottom:.75rem">Distribuição estoque</div>
+        <div style="position:relative;width:100%;height:200px">
+          <canvas id="donutEst" role="img" aria-label="Distribuição de estoque"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suppliers table -->
+  <div class="card">
+    <div class="section-title">Fornecedores</div>
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input class="search" id="searchInput" placeholder="Buscar por nome ou código…" oninput="renderTable()">
+    </div>
+    <div class="tab-bar">
+      <button class="tab active" data-filter="all" onclick="setFilter('all',this)">Todos</button>
+      <button class="tab" data-filter="both" onclick="setFilter('both',this)">Ambos</button>
+      <button class="tab" data-filter="ap" onclick="setFilter('ap',this)">Só C. a pagar</button>
+      <button class="tab" data-filter="est" onclick="setFilter('est',this)">Só estoque</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Cód.</th>
+            <th>Fornecedor</th>
+            <th class="num">C. a pagar</th>
+            <th class="num">Estoque</th>
+            <th class="num">Dif. Est − Pagar</th>
+            <th>Situação</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="empty" id="emptyMsg" style="display:none">Nenhum fornecedor encontrado.</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const DATA = [
+  {code:0,   name:'Compra mercadão zenrelia',                              ap:12617.25,  est:null},
+  {code:26,  name:'Alfa Vet Comércio de Produtos Agropecuários',           ap:3440.81,   est:9069.35},
+  {code:35,  name:'DRM Comércio e Distrib. de Prod. Vet.',                 ap:null,      est:7.99},
+  {code:40,  name:'GLA Com. de Produtos Veterinários',                     ap:null,      est:640.00},
+  {code:41,  name:'Granda Produtos Veterinários Eireli',                   ap:null,      est:539.56},
+  {code:43,  name:'Innovat Distribuidora e Comércio',                      ap:null,      est:261.74},
+  {code:46,  name:'Lima & Vieitas Distribuidora Eireli',                   ap:null,      est:77.46},
+  {code:48,  name:'Mega Rio Log e Distrib. de Alimentos',                  ap:33035.34,  est:31019.48},
+  {code:50,  name:'Mix Pet Com e Distr. de Alim. e Art. Anim.',            ap:6284.08,   est:5691.84},
+  {code:52,  name:'Mouragro Com. de Prod. Agropec. (EIRELI)',              ap:76165.17,  est:103704.76},
+  {code:56,  name:'NP Rio Distribuidora de Rações',                        ap:27615.24,  est:19844.27},
+  {code:58,  name:'Nutrisantos Alimentação Animal Eireli',                  ap:null,      est:15.21},
+  {code:59,  name:'Pássaro Mix Distribuidora de Ração',                    ap:3059.02,   est:1619.08},
+  {code:69,  name:'Raça Pura Com. de Acess.',                              ap:null,      est:302.89},
+  {code:70,  name:'Rio Citavet Produtos Veterinários',                     ap:23741.03,  est:32913.91},
+  {code:73,  name:'Seropec Shopping Rural — Filial 1',                     ap:17724.38,  est:6611.20},
+  {code:79,  name:'Vet-Rio Comércio Eireli (79)',                          ap:null,      est:2713.75},
+  {code:80,  name:'Vettec Produtos Agropecuários Eireli',                  ap:56432.04,  est:94917.46},
+  {code:81,  name:'Vitavet Distribuidora Limitada ME',                     ap:null,      est:3600.83},
+  {code:101, name:'Mogiana Alimentos S/A',                                 ap:44566.25,  est:48741.60},
+  {code:109, name:'Lucas e Tavaes Com. de Rações ME',                      ap:null,      est:8.99},
+  {code:113, name:'GLA Comércio de Produtos Veterinários',                 ap:3889.40,   est:16310.26},
+  {code:129, name:'RPI Distrib. de Produtos Veterinários',                 ap:4221.18,   est:3841.76},
+  {code:132, name:'Papa Dog Brasil Ração Animal',                          ap:7301.61,   est:10875.29},
+  {code:146, name:'FVO Brasília Ind. e Com. de Alimentos',                 ap:3734.00,   est:7560.48},
+  {code:147, name:'Grandfood Indústria e Comércio',                        ap:199837.08, est:193870.09},
+  {code:149, name:'Tuko Pirai Ind. Com. Alim.',                            ap:null,      est:148.97},
+  {code:151, name:'Mouragro Comércio de Prod. Agropecuários (LTDA)',       ap:18807.08,  est:25516.58},
+  {code:152, name:'Gift 4 Pet Com. de Produtos Para Animais',              ap:534.40,    est:1737.70},
+  {code:155, name:'Guilherme José Tavares Botta Eireli',                   ap:null,      est:181.48},
+  {code:157, name:'Chalesco Coml. de Prod. p/ Animais',                    ap:376.72,    est:1728.37},
+  {code:158, name:'Nutrisantos Alimentação Animal (158)',                   ap:31242.93,  est:5052.21},
+  {code:159, name:'Suprimax Comércio de Produtos Veterinários',            ap:11903.06,  est:13794.49},
+  {code:161, name:'Intersul Dist. Prod. Vets. (161)',                      ap:null,      est:160.44},
+  {code:163, name:'Manfrim Industrial e Comercial',                        ap:38699.06,  est:36093.32},
+  {code:166, name:'Vet-Rio Comércio Eireli (166)',                         ap:null,      est:303.86},
+  {code:168, name:'Nutrisantos Alimentação Animal (168)',                   ap:75930.23,  est:75590.48},
+  {code:171, name:'I Love Pet e Higiene',                                  ap:null,      est:324.82},
+  {code:172, name:'H. Komatsu Comércio para Pet Shop',                     ap:null,      est:12.80},
+  {code:173, name:'Neovia Nutrição e Saúde Animal (173)',                  ap:null,      est:195.05},
+  {code:174, name:'Lavotre Distr. de Prod.',                               ap:null,      est:517.86},
+  {code:175, name:'Adimax Ind. e Com. de Alimentos (175)',                 ap:null,      est:175.40},
+  {code:176, name:'Agrolife Espírito Santo Prod. Veterinários',            ap:26658.03,  est:37949.37},
+  {code:177, name:'Loja de Fábrica Aumiau',                                ap:null,      est:47.10},
+  {code:182, name:'Animalevet Distribuidora e Comércio',                   ap:6432.02,   est:6547.72},
+  {code:185, name:'Dupravet 5 Dist. de Produtos Veterinários',             ap:null,      est:38.61},
+  {code:191, name:'Adimax Ind. e Com. de Alimentos (191)',                 ap:38209.20,  est:40360.43},
+  {code:192, name:'Intersul Dist. Prod. Vets. (192)',                      ap:13014.05,  est:22820.63},
+  {code:195, name:'Embrasul Com. de Prod. Veterinários',                   ap:null,      est:461.79},
+  {code:198, name:'Distribuidora Pet Maxxi',                               ap:880.74,    est:1142.88},
+  {code:200, name:'5188 Lessa Transporte e Cargas',                        ap:null,      est:24.90},
+  {code:201, name:'IDE Petshop Eireli',                                    ap:null,      est:19.89},
+  {code:202, name:'Upper Dog Comercial',                                   ap:1233.09,   est:4240.13},
+  {code:205, name:'Neovia Nutrição e Saúde Animal (205)',                  ap:null,      est:635.75},
+  {code:209, name:'Vitavet-ES Distribuidora',                              ap:null,      est:5421.60},
+];
+
+const BRL = v => v == null ? '—' : 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+const getSit = d => (d.ap && d.est) ? 'both' : d.ap ? 'ap' : 'est';
+
+// ── Metrics ──
+const totalAP  = DATA.reduce((s,d)=>s+(d.ap||0),0);
+const totalEst = DATA.reduce((s,d)=>s+(d.est||0),0);
+const nAP      = DATA.filter(d=>d.ap).length;
+const nEst     = DATA.filter(d=>d.est).length;
+const nBoth    = DATA.filter(d=>d.ap && d.est).length;
+const nAll     = DATA.length;
+const diff     = totalEst - totalAP;
+
+document.getElementById('m-ap').textContent      = BRL(totalAP);
+document.getElementById('m-ap-sub').textContent   = nAP + ' fornecedores';
+document.getElementById('m-est').textContent     = BRL(totalEst);
+document.getElementById('m-est-sub').textContent  = nEst + ' fornecedores';
+document.getElementById('m-diff').textContent    = (diff>=0?'+':'')+BRL(diff);
+document.getElementById('m-diff').style.color    = diff>=0?'var(--green-mid)':'var(--red)';
+document.getElementById('m-diff-sub').textContent = diff>=0?'estoque acima dos boletos':'boletos acima do estoque';
+document.getElementById('m-total').textContent   = nAll;
+document.getElementById('m-both-sub').textContent = nBoth + ' presentes em ambos';
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+
+// ── Bar chart ──
+const top12 = [...DATA].filter(d=>d.ap||d.est)
+  .sort((a,b)=>Math.max(b.ap||0,b.est||0)-Math.max(a.ap||0,a.est||0))
+  .slice(0,12);
+
+new Chart(document.getElementById('barChart'),{
+  type:'bar',
+  data:{
+    labels: top12.map(d=>d.name.length>18?d.name.slice(0,18)+'…':d.name),
+    datasets:[
+      {label:'C. a pagar', data:top12.map(d=>d.ap||0), backgroundColor:'#3b82f6', borderRadius:3, borderSkipped:false},
+      {label:'Estoque',    data:top12.map(d=>d.est||0), backgroundColor:'#16a34a', borderRadius:3, borderSkipped:false}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+BRL(ctx.raw)}}},
+    scales:{
+      x:{ticks:{font:{size:10},maxRotation:40,autoSkip:false},grid:{display:false}},
+      y:{ticks:{callback:v=>'R$'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}}
+    }
+  }
+});
+
+// ── Donuts ──
+const COLORS = ['#3b82f6','#16a34a','#f59e0b','#ec4899','#8b5cf6','#06b6d4','#94a3b8'];
+
+function makeDonut(id, items, keyFn){
+  const sorted = [...items].filter(d=>keyFn(d)>0).sort((a,b)=>keyFn(b)-keyFn(a));
+  const top6 = sorted.slice(0,6);
+  const others = sorted.slice(6).reduce((s,d)=>s+keyFn(d),0);
+  new Chart(document.getElementById(id),{
+    type:'doughnut',
+    data:{
+      labels:[...top6.map(d=>d.name.length>20?d.name.slice(0,20)+'…':d.name),'Outros'],
+      datasets:[{
+        data:[...top6.map(keyFn), others],
+        backgroundColor:COLORS, borderWidth:2, borderColor:'#fff', hoverOffset:4
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, cutout:'65%',
+      plugins:{
+        legend:{position:'right', labels:{font:{size:10},boxWidth:10,padding:6}},
+        tooltip:{callbacks:{label:ctx=>' '+BRL(ctx.raw)}}
+      }
+    }
+  });
+}
+makeDonut('donutAP',  DATA, d=>d.ap||0);
+makeDonut('donutEst', DATA, d=>d.est||0);
+
+// ── Table ──
+let currentFilter = 'all';
+
+function setFilter(f, btn){
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderTable();
+}
+
+function renderTable(){
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = DATA.filter(d=>{
+    const sit = getSit(d);
+    const fMatch = currentFilter==='all' || currentFilter===sit;
+    const sMatch = !q || d.name.toLowerCase().includes(q) || String(d.code).includes(q);
+    return fMatch && sMatch;
+  });
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyMsg');
+  if(!filtered.length){ tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = filtered.map(d=>{
+    const sit = getSit(d);
+    const badge = sit==='both'
+      ? '<span class="badge badge-both">Ambos</span>'
+      : sit==='ap'
+      ? '<span class="badge badge-ap">Só C. a pagar</span>'
+      : '<span class="badge badge-est">Só estoque</span>';
+    const diff = (d.ap && d.est) ? d.est - d.ap : null;
+    const diffCell = diff!=null
+      ? `<td class="num ${diff>=0?'pos':'neg'}">${BRL(diff)}</td>`
+      : '<td class="num" style="color:var(--text-faint)">—</td>';
+    return `<tr>
+      <td class="cod">${d.code}</td>
+      <td class="name" title="${d.name}">${d.name}</td>
+      <td class="num">${d.ap?BRL(d.ap):'<span style="color:var(--text-faint)">—</span>'}</td>
+      <td class="num">${d.est?BRL(d.est):'<span style="color:var(--text-faint)">—</span>'}</td>
+      ${diffCell}
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+renderTable();
+</script>
+</body>
+</html>
